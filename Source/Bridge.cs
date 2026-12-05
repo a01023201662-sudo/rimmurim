@@ -23,6 +23,11 @@ namespace YJ.RimMurimMeditation
         };
         private static readonly ConditionalWeakTable<Pawn_PsychicEntropyTracker, State> States =
             new ConditionalWeakTable<Pawn_PsychicEntropyTracker, State>();
+        // Track actual cultivation independently of the psychic tracker (non-psylink mages too).
+        private static readonly ConditionalWeakTable<Pawn, State> CultivationStates =
+            new ConditionalWeakTable<Pawn, State>();
+        private static MethodInfo odysseyPawnGetter;
+        private static bool odysseyReadFailed;
         private static readonly FieldInfo IntervalAction = AccessTools.Field(typeof(Toil), "tickIntervalAction");
         private static Action<Pawn_PsychicEntropyTracker> notify;
         private static Action<Pawn_PsychicEntropyTracker, Thing> gain;
@@ -98,12 +103,62 @@ namespace YJ.RimMurimMeditation
                         Log.Warning(Tag + "Meditation getter patch skipped; notifications remain: " + ex.Message);
                     }
                 }
-                Log.Message(Tag + "v0.1.0 initialized; drivers patched: " + count + "/3. " +
+                if (count > 0) InstallOdysseyPatch(harmony);
+                Log.Message(Tag + "v0.1.1 initialized; drivers patched: " + count + "/3. " +
                     "Psyfocus API: " + (gain != null && needs != null));
             }
             catch (Exception ex)
             {
                 Log.Warning(Tag + "Initialization failed; no job replacement performed: " + ex);
+            }
+        }
+
+        private static void InstallOdysseyPatch(Harmony harmony)
+        {
+            try
+            {
+                Type core = AccessTools.TypeByName("ManaOdyssey.Core.CompManaCore");
+                if (core == null)
+                {
+                    Log.Message(Tag + "Mana Odyssey not installed; optional bridge skipped.");
+                    return;
+                }
+                MethodInfo getter = AccessTools.PropertyGetter(core, "Meditating");
+                odysseyPawnGetter = AccessTools.PropertyGetter(core, "Pawn");
+                if (getter == null || getter.IsStatic || getter.ReturnType != typeof(bool) ||
+                    getter.GetParameters().Length != 0 || odysseyPawnGetter == null ||
+                    odysseyPawnGetter.IsStatic || odysseyPawnGetter.GetParameters().Length != 0 ||
+                    !typeof(Pawn).IsAssignableFrom(odysseyPawnGetter.ReturnType))
+                {
+                    Log.Warning(Tag + "Mana Odyssey API changed; optional bridge skipped.");
+                    return;
+                }
+                harmony.Patch(getter, postfix: new HarmonyMethod(typeof(Bridge), nameof(OdysseyMeditationPostfix)));
+                Log.Message(Tag + "Mana Odyssey CompManaCore.get_Meditating patched.");
+            }
+            catch (Exception ex)
+            {
+                Log.Warning(Tag + "Mana Odyssey optional patch skipped: " + ex.Message);
+            }
+        }
+
+        public static void OdysseyMeditationPostfix(object __instance, ref bool __result)
+        {
+            if (__result || odysseyReadFailed || odysseyPawnGetter == null ||
+                __instance == null || Find.TickManager == null) return;
+            try
+            {
+                Pawn pawn = odysseyPawnGetter.Invoke(__instance, null) as Pawn;
+                if (pawn == null) return;
+                State state;
+                if (!CultivationStates.TryGetValue(pawn, out state) || !IsActive(pawn, state.Job)) return;
+                int age = Find.TickManager.TicksGame - state.LastTick;
+                if (age >= 0 && age <= state.Grace) __result = true;
+            }
+            catch (Exception ex)
+            {
+                odysseyReadFailed = true;
+                Log.Warning(Tag + "Mana Odyssey optional bridge disabled: " + ex.Message);
             }
         }
 
@@ -178,7 +233,15 @@ namespace YJ.RimMurimMeditation
 
         private static void Process(Pawn pawn, Job job, int elapsed)
         {
-            if (bridgeFailed || elapsed <= 0 || !IsActive(pawn, job)) return;
+            if (elapsed <= 0 || !IsActive(pawn, job) || Find.TickManager == null) return;
+            int currentTick = Find.TickManager.TicksGame;
+            State cultivation = CultivationStates.GetValue(pawn, _ => new State());
+            cultivation.Job = job;
+            cultivation.LastTick = currentTick;
+            cultivation.Grace = Math.Max(2, Math.Min(250, elapsed) + 1);
+
+            // Preserve the tested vanilla/VPE notification and gain path below.
+            if (bridgeFailed) return;
             try
             {
                 Pawn_PsychicEntropyTracker tracker = pawn.psychicEntropy;
