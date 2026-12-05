@@ -1,1 +1,32 @@
+name: Build RimMurim Meditation 1.6
 
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Build DLL
+        run: dotnet build Source/RimMurimMeditation.csproj -c Release -o BuildOutput
+
+      - name: Package mod
+        shell: pwsh
+        run: |
+          Copy-Item BuildOutput/YJ.RimMurimMeditation.dll RimMurimMeditationIntegration/Assemblies/
+          Compress-Archive -Path RimMurimMeditationIntegration -DestinationPath RimMurim_Meditation_v0_1_0_Mod.zip -Force
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RimMurim_Meditation_v0_1_0_Mod
+          path: RimMurim_Meditation_v0_1_0_Mod.zip
