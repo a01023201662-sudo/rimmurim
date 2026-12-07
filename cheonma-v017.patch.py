@@ -16,6 +16,7 @@ rep('''            if(!area && victims.Any(v=>v!=null&&!v.Dead&&v.Spawned&&IsEne
 p.write_text(s,encoding="utf-8")
 p=root/"Source/CheonmaPresentation.cs"
 s=p.read_text(encoding="utf-8")
+if "using System.Linq;" not in s:s="using System.Linq;\n"+s
 rep('''            else if(form=="YJ_Cheonma_Ability_Olballa")''','''            else if(form=="YJ_Cheonma_Ability_Balteukma"||form=="YJ_Cheonma_Ability_Mahabalteukma")
                 StartVisualSequence(p,form,target,source);
             else if(form=="YJ_Cheonma_Ability_Olballa")''')
