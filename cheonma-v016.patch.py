@@ -97,6 +97,7 @@ rep('''                comp.entries.Add(new Entry{pos=pos,start=Time.realtimeSin
                 if(def!=null)FleckMaker.Static(pos,map,def,14f);
                 if(comp!=null)comp.entries.Add(new Entry{pos=pos,start=Time.realtimeSinceStartup,rift=true});
             }''')
+rep('''" fleckDef="+(def!=null)''','''" nativeFleckDef="+(DefDatabase<FleckDef>.GetNamedSilentFail("YJ_Cheonma_Fleck_V016_Pacheon")!=null)''')
 rep('''            else if(form=="YJ_Cheonma_Ability_Pacheon"&&target.IsValid)''','''            else if(form=="YJ_Cheonma_Ability_Olballa")
                 AddOlballa(p);
             else if(form=="YJ_Cheonma_Ability_Pacheon"&&target.IsValid)''')
