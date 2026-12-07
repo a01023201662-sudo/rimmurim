@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>RimMurim - Realm Damage Balance</name>
+  <author>YJ</author>
+  <packageId>yj.rimmurim.realmbalance</packageId>
+  <supportedVersions><li>1.6</li><li>1.7</li></supportedVersions>
+  <modDependencies><li><packageId>qnddutnrl.rimmurim</packageId><displayName>RimMurim</displayName><steamWorkshopUrl>steam://url/CommunityFilePage/3834035018</steamWorkshopUrl></li><li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName></li></modDependencies>
+  <loadAfter><li>brrainz.harmony</li><li>qnddutnrl.rimmurim</li><li>yj.rimmurim.cheonma</li></loadAfter>
+  <description>경지에서 얻는 공격 피해 배율만 제한합니다. 기존에 더 낮은 배율은 유지하며 방어력, 내공, 수련, 무공 자체의 위력은 변경하지 않습니다.</description>
+</ModMetaData>
