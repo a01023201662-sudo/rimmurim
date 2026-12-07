@@ -12,6 +12,7 @@ on:
       - 'cheonma-v016.patch.py'
       - 'cheonma-v017.patch.py'
       - 'cheonma-v018.patch.py'
+      - 'cheonma-v019.patch.py'
       - '.github/workflows/cheonma.yml'
   workflow_dispatch:
 permissions:
@@ -75,6 +76,11 @@ jobs:
         run: |
           python cheonma-v018.patch.py cheonma-build
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Apply v0.1.9 source patch
+        shell: pwsh
+        run: |
+          python cheonma-v019.patch.py cheonma-build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Compile and package
         working-directory: cheonma-build
         shell: pwsh
@@ -86,9 +92,9 @@ jobs:
           Copy-Item Source/bin/Release/net472/YJ.Cheonma.dll RimMurimCheonma/Assemblies/
           if (!(Test-Path RimMurimCheonma/Assemblies/YJ.Cheonma.dll)) { throw "DLL missing" }
           Remove-Item RimMurimCheonma/Assemblies/BUILD_REQUIRED.txt -ErrorAction SilentlyContinue
-          Compress-Archive -Path RimMurimCheonma -DestinationPath RimMurim_Cheonma_v0_1_8_Mod.zip -Force
+          Compress-Archive -Path RimMurimCheonma -DestinationPath RimMurim_Cheonma_v0_1_9_Mod.zip -Force
       - uses: actions/upload-artifact@v4
         with:
-          name: RimMurim_Cheonma_v0_1_8_Mod
-          path: cheonma-build/RimMurim_Cheonma_v0_1_8_Mod.zip
+          name: RimMurim_Cheonma_v0_1_9_Mod
+          path: cheonma-build/RimMurim_Cheonma_v0_1_9_Mod.zip
           if-no-files-found: error
