@@ -10,7 +10,77 @@ def rep(old,new):
 rep('yj.rimmurim.cheonma.v015','yj.rimmurim.cheonma.v016')
 rep('0.1.5 Harmony initialization','0.1.6 Harmony initialization')
 rep('if(Is(f,"Gunrim")||Is(f,"Pacheon"))','if(Is(f,"Gunrim")||Is(f,"Pacheon")||Is(f,"Olballa"))')
+rep('''            InstallV011();''','''            InstallV011();
+            CheonmaCooldown.Install(h);''')
 p.write_text(s,encoding="utf-8")
+(root/"Source/CheonmaCooldown.cs").write_text(r"""
+using System;
+using System.Linq;
+using System.Reflection;
+using HarmonyLib;
+using RimWorld;
+using Verse;
+using UnityEngine;
+namespace YJ.Cheonma
+{
+    internal static class CheonmaCooldown
+    {
+        static FieldInfo abilityField;
+        static PropertyInfo abilityProperty;
+        static PropertyInfo remainingProperty;
+        static FieldInfo remainingField;
+        public static void Install(Harmony h)
+        {
+            try
+            {
+                var type=AccessTools.TypeByName("RimMurim.Command_MurimAbility");
+                if(type==null)return;
+                abilityField=AccessTools.Field(type,"ability");
+                abilityProperty=AccessTools.Property(type,"Ability");
+                if(abilityField==null)
+                    for(var t=type;t!=null && abilityField==null;t=t.BaseType)
+                        abilityField=t.GetFields(BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.DeclaredOnly).FirstOrDefault(f=>typeof(Ability).IsAssignableFrom(f.FieldType));
+                remainingProperty=AccessTools.Property(typeof(Ability),"CooldownTicksRemaining");
+                remainingField=AccessTools.Field(typeof(Ability),"cooldownTicksRemaining");
+                var m=AccessTools.Method(type,"GizmoOnGUIInt");
+                if(m==null || !m.GetParameters().Any(p=>p.ParameterType==typeof(Rect)))
+                {
+                    Log.Warning("[Cheonma UI] Cooldown overlay hook unavailable; icon design retained.");
+                    return;
+                }
+                h.Patch(m,postfix:new HarmonyMethod(typeof(CheonmaCooldown),nameof(DrawCooldown)));
+                Log.Message("[Cheonma UI] Cooldown overlay installed: "+m.DeclaringType+"."+m.Name);
+            }
+            catch(Exception ex){Log.Warning("[Cheonma UI] "+ex.Message);}
+        }
+        static void DrawCooldown(object __instance,object[] __args)
+        {
+            try
+            {
+                var ability=(abilityField?.GetValue(__instance)??abilityProperty?.GetValue(__instance,null)) as Ability;
+                if(ability?.def?.defName==null||!ability.def.defName.StartsWith("YJ_Cheonma_Ability_"))return;
+                int ticks=Convert.ToInt32(remainingProperty?.GetValue(ability,null)??remainingField?.GetValue(ability)??0);
+                if(ticks<=0)return;
+                var rect=__args.OfType<Rect>().FirstOrDefault();
+                if(rect.width<20||rect.height<20)return;
+                var strip=new Rect(rect.x+2,rect.y+2,rect.width-4,Mathf.Min(19f,rect.height*.34f));
+                var color=GUI.color;var anchor=Text.Anchor;var font=Text.Font;
+                try
+                {
+                    GUI.color=Color.white;
+                    Widgets.DrawBoxSolid(strip,new Color(.32f,.13f,.02f,.95f));
+                    Widgets.DrawBoxSolid(new Rect(strip.x,strip.y,strip.width,2f),new Color(1f,.64f,.15f,1f));
+                    GUI.color=new Color(1f,.87f,.62f);
+                    Text.Anchor=TextAnchor.MiddleCenter;Text.Font=GameFont.Tiny;
+                    Widgets.Label(strip,(ticks/60f).ToString("0.0")+"s");
+                }
+                finally{GUI.color=color;Text.Anchor=anchor;Text.Font=font;}
+            }
+            catch(Exception ex){Log.WarningOnce("[Cheonma UI] "+ex.Message,19821680);}
+        }
+    }
+}
+""",encoding="utf-8")
 p=root/"Source/CheonmaPresentation.cs"
 s=p.read_text(encoding="utf-8")
 rep('''                comp.entries.Add(new Entry{pos=pos,start=Time.realtimeSinceStartup,rift=true});
