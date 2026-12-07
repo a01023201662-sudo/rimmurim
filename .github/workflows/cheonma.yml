@@ -1,0 +1,40 @@
+name: Build RimMurim Cheonma 1.6
+on:
+  push:
+    branches: ['cheonma-v0.1.0']
+    paths:
+      - 'RimMurim_Cheonma_BuildPack_v0_1_0.zip'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    if: ${{ github.ref == 'refs/heads/cheonma-v0.1.0' }}
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Unpack build pack
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Expand-Archive -LiteralPath RimMurim_Cheonma_BuildPack_v0_1_0.zip -DestinationPath cheonma-build -Force
+      - name: Compile and package
+        working-directory: cheonma-build
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          dotnet build Source/Cheonma.csproj -c Release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force RimMurimCheonma/Assemblies | Out-Null
+          Copy-Item Source/bin/Release/net472/YJ.Cheonma.dll RimMurimCheonma/Assemblies/
+          if (!(Test-Path RimMurimCheonma/Assemblies/YJ.Cheonma.dll)) { throw "DLL missing" }
+          Remove-Item RimMurimCheonma/Assemblies/BUILD_REQUIRED.txt -ErrorAction SilentlyContinue
+          Compress-Archive -Path RimMurimCheonma -DestinationPath RimMurim_Cheonma_v0_1_0_Mod.zip -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RimMurim_Cheonma_v0_1_0_Mod
+          path: cheonma-build/RimMurim_Cheonma_v0_1_0_Mod.zip
+          if-no-files-found: error
