@@ -33,7 +33,8 @@ rep('''            if(p.Position==__state)return;
             else CheonmaPresentation.WatchDash(p,__state,dest,Paid(__instance));''')
 # Capture actual verb execution even if original dash does not invoke the effect comp.
 rep('''            Patch(auto,"Clear",post:"ClearDash");''','''            Patch(auto,"Clear",post:"ClearDash");
-            Patch(typeof(Verb_CastAbility_MurimDash),"TryCastShot",pre:"WatchDashVerb",post:"FinishDashVerb");''')
+            Patch(typeof(Verb_CastAbility_MurimDash),"TryCastShot",pre:"WatchDashVerb",post:"FinishDashVerb");
+            Patch(typeof(Pawn),"Notify_Teleported",post:"PressureOnTeleport");''')
 rep('''        static void ClearDash(){pendingDash.Clear();lastWave.Clear();}''','''        static void ClearDash(){pendingDash.Clear();lastWave.Clear();}
         static void WatchDashVerb(Verb_CastAbility_MurimDash __instance,out IntVec3 __state)
         {
@@ -49,7 +50,9 @@ rep('''        static void ClearDash(){pendingDash.Clear();lastWave.Clear();}'''
             var a=VerbAbility?.GetValue(__instance) as Ability;
             if(a?.pawn?.Map==null)return;
             if(__result&&a.pawn.Position!=__state)CheonmaPresentation.ConfirmDash(a.pawn);
+            else if(__result)CheonmaPresentation.WatchDash(a.pawn,__state,IntVec3.Invalid,true);
         }
+        static void PressureOnTeleport(Pawn __instance){CheonmaPresentation.NotifyDashTeleport(__instance);}
         internal static void ApplyPressure(Pawn p)
         {
             if(p==null||!p.Spawned||p.Dead)return;
@@ -114,7 +117,7 @@ for k,v in [("defName","YJ_Cheonma_Fleck_RiftFallback"),("altitudeLayer","MoteOv
 g=ET.SubElement(f,"graphicData")
 ET.SubElement(g,"texPath").text="Cheonma/KuroKumo/PacheonHorizontal"
 ET.SubElement(g,"shaderType").text="Mote"
-ET.SubElement(g,"drawSize").text="(14,2.5)"
+ET.SubElement(g,"drawSize").text="(1,1)"
 ET.indent(tree,space="  ");tree.write(p,encoding="utf-8",xml_declaration=True)
 p=root/"Source/CheonmaPresentation.cs"
 s=p.read_text(encoding="utf-8")
@@ -125,7 +128,7 @@ s=s.replace('''            comp?.entries.Add(new Entry{pos=p.DrawPos,start=Time.
             var def=DefDatabase<FleckDef>.GetNamedSilentFail("YJ_Cheonma_Fleck_RiftFallback");
             if(def!=null)
             {
-                try{FleckMaker.Static(pos,p.Map,def,1f);}
+                try{FleckMaker.Static(pos,p.Map,def,14f);}
                 catch(Exception ex){Log.Warning("[Cheonma Pacheon FX] fleck fallback: "+ex);}
             }
             Log.Message("[Cheonma Pacheon FX] scheduled mapComponent="+(comp!=null)+" fleckDef="+(def!=null));''')
@@ -185,6 +188,12 @@ s=s[:idx]+r'''
             }
             comp.watches[pawn]=new DashWatch{start=start,dest=dest,expire=tick+90,paid=paid};
         }
+        public static void NotifyDashTeleport(Pawn pawn)
+        {
+            var comp=pawn.Map?.GetComponent<CheonmaPresentation>();
+            if(comp==null||!comp.watches.TryGetValue(pawn,out var w))return;
+            if(pawn.Position!=w.start&&(w.paid||!w.dest.IsValid||pawn.Position==w.dest))ConfirmDash(pawn);
+        }
         public static void ConfirmDash(Pawn pawn)
         {
             var comp=pawn.Map?.GetComponent<CheonmaPresentation>();
@@ -208,7 +217,7 @@ s=s[:idx]+r'''
                 if(!p.Spawned||p.Map!=map||p.Dead||tick>w.expire){watches.Remove(p);continue;}
                 // A confirmed requested destination, or a multi-cell teleport before the next tick.
                 if((w.dest.IsValid&&p.Position==w.dest&&(w.paid||p.Position!=w.start))||
-                    (w.start.IsValid&&p.Position.DistanceTo(w.start)>1.5f))
+                    (w.paid&&w.start.IsValid&&p.Position.DistanceTo(w.start)>1.5f))
                     ConfirmDash(p);
             }
             if(tick%300==0)
