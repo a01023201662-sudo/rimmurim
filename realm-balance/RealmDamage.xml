@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+  <Operation Class="PatchOperationReplace"><xpath>Defs/HediffDef[defName="RimMurim_Hediff_Realm"]/stages/li[number(minSeverity)=0.375]/statFactors/MeleeDamageFactor</xpath><value><MeleeDamageFactor>1.2</MeleeDamageFactor></value></Operation>
+  <Operation Class="PatchOperationReplace"><xpath>Defs/HediffDef[defName="RimMurim_Hediff_Realm"]/stages/li[number(minSeverity)=0.5]/statFactors/MeleeDamageFactor</xpath><value><MeleeDamageFactor>1.35</MeleeDamageFactor></value></Operation>
+  <Operation Class="PatchOperationReplace"><xpath>Defs/HediffDef[defName="RimMurim_Hediff_Realm"]/stages/li[number(minSeverity)=0.625]/statFactors/MeleeDamageFactor</xpath><value><MeleeDamageFactor>1.5</MeleeDamageFactor></value></Operation>
+  <Operation Class="PatchOperationReplace"><xpath>Defs/HediffDef[defName="RimMurim_Hediff_Realm"]/stages/li[number(minSeverity)=0.75]/statFactors/MeleeDamageFactor</xpath><value><MeleeDamageFactor>1.75</MeleeDamageFactor></value></Operation>
+  <Operation Class="PatchOperationReplace"><xpath>Defs/HediffDef[defName="RimMurim_Hediff_Realm"]/stages/li[number(minSeverity)=0.875]/statFactors/MeleeDamageFactor</xpath><value><MeleeDamageFactor>2</MeleeDamageFactor></value></Operation>
+  <Operation Class="PatchOperationReplace"><xpath>Defs/HediffDef[defName="RimMurim_Hediff_Realm"]/stages/li[number(minSeverity)=1]/statFactors/MeleeDamageFactor</xpath><value><MeleeDamageFactor>2.5</MeleeDamageFactor></value></Operation>
+</Patch>
